@@ -70,6 +70,14 @@ body {
 .sl-detail { padding: 4px 4px 12px; font-size: 12.5px; line-height: 1.8; color: #9cc0e2; }
 .sl-detail ol { margin: 0 0 8px; padding: 0 18px 0 0; }
 .sl-detail-tip { margin: 0; padding: 8px 10px; border: 1px solid rgba(168,120,255,.35); border-radius: 8px; background: rgba(30,20,70,.35); color: #cbb7f5; }
+.sl-anim { margin: 2px 0 10px; padding: 6px; background: rgba(5,12,28,.65); border: 1px solid rgba(111,220,255,.22); border-radius: 10px; }
+.sl-anim svg { display: block; width: 100%; height: auto; }
+.sl-anim .fg, .sl-anim .hd { stroke: #7fd8ff; stroke-width: 5; stroke-linecap: round; fill: none; }
+.sl-anim .hd { stroke-width: 4; fill: rgba(127,216,255,.14); }
+.sl-anim .gr { stroke: rgba(127,216,255,.22); stroke-width: 3; stroke-linecap: round; }
+.sl-anim .an-b { opacity: 0; animation: anPose 1.5s ease-in-out infinite alternate; }
+@keyframes anPose { 0%, 20% { opacity: 0; } 80%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sl-anim .an-b { animation: none; opacity: .45; } }
 .sl-new { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; color: #071022; background: linear-gradient(180deg, #b89aff, #8a5cf0); border-radius: 999px; vertical-align: 2px; }
 .sl-btn { min-height: 44px; min-width: 74px; padding: 8px 18px; font: inherit; font-size: 13.5px; font-weight: 700; color: #071022; background: linear-gradient(180deg, #6fdcff, #2aa9e8); border: 1px solid rgba(111,220,255,.9); border-radius: 8px; cursor: pointer; box-shadow: 0 0 14px rgba(53,200,255,.45); }
 .sl-btn-on { background: rgba(9,18,40,.8); color: #6ff2c8; border-color: rgba(111,242,200,.7); box-shadow: 0 0 12px rgba(111,242,200,.35); }
@@ -121,13 +129,13 @@ var QUEST_DEFS = [
     { id: 'walk', name: 'المشي', stat: 'will', unlock: 1, base: 2, step: 0.25, cap: 5, unit: 'كم', dec: true,
       steps: ['امش بخطوة سريعة ثابتة ترفع أنفاسك قليلا.', 'يمكنك تقسيم المسافة على مرتين في اليوم.'],
       tip: 'عداد خطوات الهاتف يكفي. اجعل آخر خمس دقائق هي الأسرع.' },
-    { id: 'lunge', name: 'الاندفاع', stat: 'agi', unlock: 2, base: 8, step: 2, cap: 20, unit: 'لكل رجل',
+    { id: 'lunge', name: 'الاندفاع', stat: 'agi', unlock: 1, base: 6, step: 2, cap: 20, unit: 'لكل رجل',
       steps: ['قف منتصبا ثم تقدم خطوة كبيرة برجل واحدة.', 'انزل حتى تثني الركبتين نحو 90 درجة.', 'ادفع برجلك الأمامية وعد، ثم بدّل.'],
       tip: 'ركبتك الأمامية تبقى فوق كاحلك ولا تتجاوزه. جذعك منتصب.' },
-    { id: 'jacks', name: 'قفزة جاك', stat: 'will', unlock: 3, base: 20, step: 10, cap: 60, unit: 'تكرار',
+    { id: 'jacks', name: 'قفزة جاك', stat: 'will', unlock: 1, base: 15, step: 10, cap: 60, unit: 'تكرار',
       steps: ['قف وقدماك متلاصقتان ويداك بجانبك.', 'اقفز فاتحا رجليك ورافعا يديك فوق رأسك.', 'اقفز راجعا للبداية وكرر بإيقاع ثابت.'],
       tip: 'اهبط بلطف على أطراف أصابعك. إن صعُب القفز، اخطُ جانبا بالتناوب بدونه.' },
-    { id: 'climber', name: 'متسلق الجبل', stat: 'str', unlock: 4, base: 20, step: 10, cap: 60, unit: 'تكرار',
+    { id: 'climber', name: 'متسلق الجبل', stat: 'str', unlock: 1, base: 10, step: 10, cap: 60, unit: 'تكرار',
       steps: ['ابدأ بوضعية البلانك ويداك تحت كتفيك.', 'اسحب ركبة نحو صدرك ثم أعدها.', 'بدّل بين الركبتين كأنك تركض في مكانك.'],
       tip: 'وركك منخفض وثابت. ابدأ بطيئا ثم زد السرعة تدريجيا.' }
 ];
@@ -144,7 +152,7 @@ function questTarget(q, week) {
 function initialState() {
     return { xp: 0, daysCompleted: 0, streak: 0, lastCompleted: null, penaltyCleared: null,
         todayDate: null, todayDone: [], stats: { str: 5, end: 5, agi: 5, will: 5 },
-        weights: [{ d: '1 ديسمبر', kg: START_KG }] };
+        weights: [] };
 }
 function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.stats && s.weights) return s; } catch (e) {}
@@ -152,6 +160,7 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 var state = load();
+save();
 var openDetails = {};
 
 function dateKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -172,50 +181,62 @@ var RANKS = [
 ];
 var STAT_ROWS = [['str','القوة'],['end','التحمل'],['agi','الرشاقة'],['will','الإرادة']];
 
-/* ---- Music: original ambient loop, generated in-app with Web Audio ---- */
-var audioCtx = null, musicOn = false, musicNodes = null;
-function startMusic() {
-    try {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return false;
-        if (!audioCtx) audioCtx = new AC();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        var master = audioCtx.createGain();
-        master.gain.value = 0.16;
-        master.connect(audioCtx.destination);
-        var o1 = audioCtx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 55;
-        var o2 = audioCtx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 55.4;
-        var f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
-        var dg = audioCtx.createGain(); dg.gain.value = 0.5;
-        o1.connect(f); o2.connect(f); f.connect(dg); dg.connect(master);
-        o1.start(); o2.start();
-        var notes = [220, 261.63, 329.63, 392, 293.66, 246.94];
-        var idx = 0;
-        var timer = setInterval(function () {
-            var t = audioCtx.currentTime;
-            var o = audioCtx.createOscillator(); o.type = 'sine';
-            o.frequency.value = notes[idx % notes.length]; idx++;
-            var g = audioCtx.createGain();
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(0.32, t + 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
-            o.connect(g); g.connect(master);
-            o.start(t); o.stop(t + 1.7);
-        }, 560);
-        musicNodes = { master: master, oscs: [o1, o2], timer: timer };
-        return true;
-    } catch (e) { return false; }
+var EX_ANIM = {
+    push: '<g class="pa"><circle class="hd" cx="64" cy="76" r="9"/><line class="fg" x1="78" y1="86" x2="124" y2="98"/><line class="fg" x1="78" y1="86" x2="60" y2="120"/><line class="fg" x1="124" y1="98" x2="168" y2="120"/></g><g class="an-b"><circle class="hd" cx="64" cy="94" r="9"/><line class="fg" x1="78" y1="104" x2="124" y2="112"/><path class="fg" d="M78 104 L70 118 L60 120"/><line class="fg" x1="124" y1="112" x2="168" y2="120"/></g>',
+    situp: '<g class="pa"><circle class="hd" cx="38" cy="102" r="9"/><line class="fg" x1="46" y1="110" x2="104" y2="110"/><line class="fg" x1="58" y1="108" x2="42" y2="98"/><line class="fg" x1="104" y1="110" x2="126" y2="84"/><line class="fg" x1="126" y1="84" x2="148" y2="119"/></g><g class="an-b"><circle class="hd" cx="80" cy="62" r="9"/><line class="fg" x1="106" y1="112" x2="84" y2="72"/><line class="fg" x1="96" y1="84" x2="120" y2="92"/><line class="fg" x1="104" y1="110" x2="126" y2="84"/><line class="fg" x1="126" y1="84" x2="148" y2="119"/></g>',
+    squat: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="46" x2="90" y2="76"/><line class="fg" x1="100" y1="46" x2="110" y2="76"/><line class="fg" x1="100" y1="84" x2="94" y2="120"/><line class="fg" x1="100" y1="84" x2="106" y2="120"/></g><g class="an-b"><circle class="hd" cx="92" cy="44" r="9"/><line class="fg" x1="96" y1="56" x2="100" y2="104"/><line class="fg" x1="97" y1="62" x2="122" y2="66"/><line class="fg" x1="97" y1="62" x2="124" y2="74"/><path class="fg" d="M100 104 L120 100 L124 120"/><path class="fg" d="M100 104 L114 102 L112 120"/></g>',
+    plank: '<g class="pa"><circle class="hd" cx="64" cy="80" r="9"/><line class="fg" x1="78" y1="88" x2="122" y2="96"/><path class="fg" d="M78 88 L70 118 L92 118"/><line class="fg" x1="122" y1="96" x2="166" y2="118"/></g><g class="an-b"><circle class="hd" cx="64" cy="82" r="9"/><line class="fg" x1="78" y1="90" x2="122" y2="99"/><path class="fg" d="M78 90 L70 118 L92 118"/><line class="fg" x1="122" y1="99" x2="166" y2="118"/></g>',
+    walk: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="82"/><line class="fg" x1="100" y1="44" x2="86" y2="68"/><line class="fg" x1="100" y1="44" x2="114" y2="64"/><line class="fg" x1="100" y1="82" x2="82" y2="120"/><line class="fg" x1="100" y1="82" x2="114" y2="116"/></g><g class="an-b"><circle class="hd" cx="100" cy="24" r="9"/><line class="fg" x1="100" y1="36" x2="100" y2="80"/><line class="fg" x1="100" y1="42" x2="112" y2="70"/><line class="fg" x1="100" y1="42" x2="86" y2="62"/><line class="fg" x1="100" y1="80" x2="86" y2="116"/><line class="fg" x1="100" y1="80" x2="118" y2="120"/></g>',
+    lunge: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="46" x2="90" y2="76"/><line class="fg" x1="100" y1="46" x2="110" y2="76"/><line class="fg" x1="100" y1="84" x2="96" y2="120"/><line class="fg" x1="100" y1="84" x2="104" y2="120"/></g><g class="an-b"><circle class="hd" cx="100" cy="40" r="9"/><line class="fg" x1="100" y1="52" x2="100" y2="98"/><line class="fg" x1="100" y1="58" x2="92" y2="88"/><line class="fg" x1="100" y1="58" x2="108" y2="88"/><path class="fg" d="M100 98 L126 100 L130 120"/><path class="fg" d="M100 98 L76 110 L66 120"/></g>',
+    jacks: '<g class="pa"><circle class="hd" cx="100" cy="28" r="9"/><line class="fg" x1="100" y1="40" x2="100" y2="86"/><line class="fg" x1="100" y1="48" x2="94" y2="80"/><line class="fg" x1="100" y1="48" x2="106" y2="80"/><line class="fg" x1="100" y1="86" x2="97" y2="120"/><line class="fg" x1="100" y1="86" x2="103" y2="120"/></g><g class="an-b"><circle class="hd" cx="100" cy="22" r="9"/><line class="fg" x1="100" y1="34" x2="100" y2="80"/><line class="fg" x1="100" y1="42" x2="76" y2="16"/><line class="fg" x1="100" y1="42" x2="124" y2="16"/><line class="fg" x1="100" y1="80" x2="78" y2="120"/><line class="fg" x1="100" y1="80" x2="122" y2="120"/></g>',
+    climber: '<g class="pa"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><line class="fg" x1="118" y1="96" x2="166" y2="118"/><path class="fg" d="M118 96 L94 106 L88 120"/></g><g class="an-b"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><path class="fg" d="M118 96 L98 112 L94 120"/><line class="fg" x1="118" y1="96" x2="162" y2="116"/></g>'
+};
+function animSvg(id) {
+    var pa = EX_ANIM[id];
+    if (!pa) return '';
+    return '<div class="sl-anim" dir="ltr"><svg viewBox="0 0 200 140" role="img">' +
+        '<line class="gr" x1="12" y1="120" x2="188" y2="120"/>' + pa + '</svg></div>';
 }
+
+
+/* ---- Music: original ambient loop, bundled music.wav generated for this app ---- */
+var musicAudio = null, musicOn = false, musicFailed = false;
 function stopMusic() {
-    if (!musicNodes) return;
-    clearInterval(musicNodes.timer);
-    musicNodes.oscs.forEach(function (o) { try { o.stop(); } catch (e) {} });
-    try { musicNodes.master.disconnect(); } catch (e) {}
-    musicNodes = null;
+    if (musicAudio) { try { musicAudio.pause(); musicAudio.currentTime = 0; } catch (e) {} }
 }
 function toggleMusic() {
-    if (musicOn) { stopMusic(); musicOn = false; }
-    else { musicOn = startMusic(); }
+    if (musicOn) { stopMusic(); musicOn = false; render(); return; }
+    try {
+        if (!musicAudio) {
+            musicAudio = new Audio('music.wav');
+            musicAudio.loop = true;
+            musicAudio.volume = 0.9;
+        }
+        var p = musicAudio.play();
+        if (p && p.then) {
+            p.then(function () { musicOn = true; musicFailed = false; render(); },
+                function () { musicOn = false; musicFailed = true; render(); });
+        } else { musicOn = true; musicFailed = false; render(); }
+    } catch (e) { musicOn = false; musicFailed = true; render(); }
+}
+
+/* ---- Reset: wipe saved state back to day one ---- */
+var resetArmed = false, resetTimer = null;
+function requestReset() {
+    if (!resetArmed) {
+        resetArmed = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () { resetArmed = false; render(); }, 5000);
+        render();
+        return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    stopMusic(); musicOn = false;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    state = initialState();
+    openDetails = {};
+    save();
     render();
 }
 
@@ -310,7 +331,7 @@ function render() {
         '<div class="sl-stats">' + STAT_ROWS.map(function (s) {
             return '<div class="sl-stat"><span class="sl-stat-name">' + s[1] + '</span><span class="sl-stat-value">' + state.stats[s[0]] + '</span></div>';
         }).join('') + '</div>' +
-        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ الموسيقى تعمل' : 'الموسيقى: إيقاف') + '</button></div>';
+        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ الموسيقى تعمل' : (musicFailed ? 'تعذر تشغيل الموسيقى' : 'الموسيقى: إيقاف')) + '</button></div>';
     h += win('نافذة الحالة', status);
 
     var goal = '<div class="sl-goal-head">جسم رائع خلال 3 أشهر</div>' +
@@ -341,8 +362,8 @@ function render() {
                 '<span class="sl-quest-target">' + target + '</span></button>' +
                 '<button type="button" class="sl-btn' + (done ? ' sl-btn-on' : '') + '" data-quest="' + q.id + '" data-stat="' + q.stat + '" data-total="' + QUESTS.length + '">' + (done ? '✓ تم' : 'تم') + '</button></div>';
             if (openDetails[q.id]) {
-                row += '<div class="sl-detail"><ol>' + q.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
-                    '<p class="sl-detail-tip">' + q.tip + '</p></div>';
+                row += '<div class="sl-detail">' + animSvg(q.id) +
+                    '<p class="sl-detail-tip">' + q.tip + '</p><ol>' + q.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
             }
             return row + '</div>';
         }).join('') +
@@ -371,6 +392,7 @@ function render() {
     }).join('') + '</div>');
 
     h += '<footer class="sl-closing">Achraf Solo — تُحفظ نقاطك ووزنك على هذا الجهاز فقط، ويعمل التطبيق كاملا بلا إنترنت بعد أول فتح. هذا برنامج لياقة عام بأسلوب اللعبة، وليس نصيحة طبية.</footer>';
+    h += '<div class="sl-music-row" style="margin-bottom:22px"><button type="button" class="sl-btn' + (resetArmed ? ' sl-btn-danger' : '') + '" data-reset="1">' + (resetArmed ? 'متأكد؟ اضغط مرة أخرى للمسح الكامل' : 'إعادة البدء من الصفر') + '</button></div>';
 
     document.getElementById('app').innerHTML = h;
 }
@@ -388,6 +410,7 @@ document.addEventListener('click', function (e) {
     if (e.target.closest('[data-penalty]')) { completePenalty(); return; }
     if (e.target.closest('[data-logweight]')) { logWeight(); return; }
     if (e.target.closest('[data-music]')) { toggleMusic(); return; }
+    if (e.target.closest('[data-reset]')) { requestReset(); return; }
 });
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'sl-weight-input') logWeight();
