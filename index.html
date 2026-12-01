@@ -118,11 +118,11 @@ function levelFromXp(xp) {
     while (rest >= need) { rest -= need; level++; need = 100 * level; }
     return { level: level, into: rest, need: need };
 }
-function rankOf(l) { return l >= 50 ? 'S' : l >= 40 ? 'A' : l >= 30 ? 'B' : l >= 20 ? 'C' : l >= 10 ? 'D' : 'E'; }
+function rankOf(l) { return l >= 60 ? 'SS' : l >= 50 ? 'S' : l >= 40 ? 'A' : l >= 30 ? 'B' : l >= 20 ? 'C' : l >= 10 ? 'D' : 'E'; }
 var RANKS = [
     { r: 'E', range: 'المستويات 1 إلى 9' }, { r: 'D', range: 'المستويات 10 إلى 19' },
     { r: 'C', range: 'المستويات 20 إلى 29' }, { r: 'B', range: 'المستويات 30 إلى 39' },
-    { r: 'A', range: 'المستويات 40 إلى 49' }, { r: 'S', range: 'المستوى 50 وما فوق' }
+    { r: 'A', range: 'المستويات 40 إلى 49' }, { r: 'S', range: 'المستويات 50 إلى 59' }, { r: 'SS', range: 'المستوى 60 وما فوق' }
 ];
 var STAT_ROWS = [['str','القوة'],['end','التحمل'],['agi','الرشاقة'],['will','الإرادة']];
 
