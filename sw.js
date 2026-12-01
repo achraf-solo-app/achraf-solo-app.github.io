@@ -1,5 +1,5 @@
-var CACHE = 'achraf-solo-v5';
-var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'music.wav'];
+var CACHE = 'achraf-solo-v6';
+var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'track1.ogg', 'track2.ogg', 'track3.ogg'];
 self.addEventListener('install', function (e) {
     e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
 });

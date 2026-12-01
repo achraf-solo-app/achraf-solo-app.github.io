@@ -6,6 +6,7 @@
 <title>Achraf Solo</title>
 <meta name="theme-color" content="#05070f">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +59,8 @@ body {
 .sl-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 8px; border: 1px solid rgba(53,200,255,.22); background: rgba(9,18,40,.55); }
 .sl-stat-name { font-size: 11.5px; color: #8fb4d9; }
 .sl-stat-value { font-size: 18px; font-weight: 700; color: #bfeaff; }
-.sl-music-row { margin-top: 14px; display: flex; justify-content: center; }
+.sl-music-row { margin-top: 14px; display: flex; justify-content: center; gap: 8px; }
+.sl-btn-ghost { min-width: 48px; background: rgba(9,18,40,.8); color: #6fdcff; border-color: rgba(111,220,255,.5); box-shadow: none; }
 .sl-quest { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 6px; }
 .sl-quest-info { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: start; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
 .sl-quest-name { font-size: 14.5px; font-weight: 600; color: #d6e9ff; }
@@ -199,25 +201,39 @@ function animSvg(id) {
 }
 
 
-/* ---- Music: original ambient loop, bundled music.wav generated for this app ---- */
-var musicAudio = null, musicOn = false, musicFailed = false;
+/* ---- Music: original workout loops, composed in code and bundled as OGG ---- */
+var TRACKS = [
+    { src: 'track1.ogg', name: 'دافع' },
+    { src: 'track2.ogg', name: 'ملحم' },
+    { src: 'track3.ogg', name: 'طاقة' }
+];
+var trackIdx = 0, musicAudio = null, musicOn = false, musicFailed = false, musicGen = 0;
 function stopMusic() {
+    musicGen++;
     if (musicAudio) { try { musicAudio.pause(); musicAudio.currentTime = 0; } catch (e) {} }
+    musicAudio = null;
+}
+function startMusic() {
+    var gen = ++musicGen;
+    try {
+        musicAudio = new Audio(TRACKS[trackIdx].src);
+        musicAudio.loop = true;
+        musicAudio.volume = 0.9;
+        var p = musicAudio.play();
+        if (p && p.then) {
+            p.then(function () { if (gen !== musicGen) return; musicOn = true; musicFailed = false; render(); },
+                function () { if (gen !== musicGen) return; musicOn = false; musicFailed = true; musicAudio = null; render(); });
+        } else { musicOn = true; musicFailed = false; render(); }
+    } catch (e) { musicOn = false; musicFailed = true; render(); }
 }
 function toggleMusic() {
     if (musicOn) { stopMusic(); musicOn = false; render(); return; }
-    try {
-        if (!musicAudio) {
-            musicAudio = new Audio('music.wav');
-            musicAudio.loop = true;
-            musicAudio.volume = 0.9;
-        }
-        var p = musicAudio.play();
-        if (p && p.then) {
-            p.then(function () { musicOn = true; musicFailed = false; render(); },
-                function () { musicOn = false; musicFailed = true; render(); });
-        } else { musicOn = true; musicFailed = false; render(); }
-    } catch (e) { musicOn = false; musicFailed = true; render(); }
+    startMusic();
+}
+function nextTrack() {
+    trackIdx = (trackIdx + 1) % TRACKS.length;
+    if (musicOn) { stopMusic(); startMusic(); }
+    else render();
 }
 
 /* ---- Reset: wipe saved state back to day one ---- */
@@ -331,7 +347,8 @@ function render() {
         '<div class="sl-stats">' + STAT_ROWS.map(function (s) {
             return '<div class="sl-stat"><span class="sl-stat-name">' + s[1] + '</span><span class="sl-stat-value">' + state.stats[s[0]] + '</span></div>';
         }).join('') + '</div>' +
-        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ الموسيقى تعمل' : (musicFailed ? 'تعذر تشغيل الموسيقى' : 'الموسيقى: إيقاف')) + '</button></div>';
+        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ ' + TRACKS[trackIdx].name + ' تعمل' : (musicFailed ? 'تعذر تشغيل الموسيقى' : 'الموسيقى: إيقاف — ' + TRACKS[trackIdx].name)) + '</button>' +
+        '<button type="button" class="sl-btn sl-btn-ghost" data-nexttrack="1" title="المقطوعة التالية">⏭</button></div>';
     h += win('نافذة الحالة', status);
 
     var goal = '<div class="sl-goal-head">جسم رائع خلال 3 أشهر</div>' +
@@ -410,6 +427,7 @@ document.addEventListener('click', function (e) {
     if (e.target.closest('[data-penalty]')) { completePenalty(); return; }
     if (e.target.closest('[data-logweight]')) { logWeight(); return; }
     if (e.target.closest('[data-music]')) { toggleMusic(); return; }
+    if (e.target.closest('[data-nexttrack]')) { nextTrack(); return; }
     if (e.target.closest('[data-reset]')) { requestReset(); return; }
 });
 document.addEventListener('keydown', function (e) {
