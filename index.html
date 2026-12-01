@@ -142,6 +142,22 @@ var QUEST_DEFS = [
       tip: 'وركك منخفض وثابت. ابدأ بطيئا ثم زد السرعة تدريجيا.' }
 ];
 
+var BONUS_DEFS = [
+    { id: 'burpee', name: 'بيربي مبسط', stat: 'str', unlock: 1, base: 5, step: 2, cap: 15, unit: 'تكرار',
+      steps: ['قف منتصبا ثم انزل واضعا يديك على الأرض أمام قدميك.', 'اقفز برجليك للخلف إلى وضعية البلانك وجسمك مستقيم.', 'اقفز بهما للأمام نحو يديك وقف منتصبا من جديد.'],
+      tip: 'بدون قفزة النهاية وبدون تمرين ضغط: النسخة المبسطة تحمي مفاصلك وهي كافية الآن.' },
+    { id: 'bicycle', name: 'تمرين الدراجة للبطن', stat: 'end', unlock: 1, base: 10, step: 5, cap: 40, unit: 'لكل جهة',
+      steps: ['استلق على ظهرك، يداك خلف رأسك وركبتاك مثنيتان في الهواء.', 'ارفع كتفيك وقرّب مرفقك الأيمن من ركبتك اليسرى.', 'بدّل الجهة باستمرار كأنك تدوّس دراجة.'],
+      tip: 'الأعلى تفعيلا لعضلات البطن في دراسة ACE للنشاط العضلي. البطء والتحكم أهم من السرعة.' },
+    { id: 'highknees', name: 'رفع الركب جريا في المكان', stat: 'will', unlock: 1, base: 30, step: 15, cap: 90, unit: 'ثانية',
+      steps: ['قف منتصبا وابدأ الجري في مكانك.', 'ارفع كل ركبة بالتناوب حتى مستوى وركك.', 'حافظ على إيقاع سريع وذراعيك تتحركان معك.'],
+      tip: 'من أعلى التمارين حرقا للسعرات في أقل وقت. اهبط على مقدمة قدميك بلطف.' },
+    { id: 'sideplank', name: 'بلانك جانبي', stat: 'agi', unlock: 1, base: 15, step: 5, cap: 45, unit: 'ثانية لكل جهة',
+      steps: ['استلق على جنبك واستند على ساعدك تحت كتفك مباشرة.', 'ارفع وركك حتى يصبح جسمك خطا مستقيما من رأسك لقدميك.', 'ثبّت حتى نهاية الوقت ثم بدّل للجهة الأخرى.'],
+      tip: 'الأقوى لعضلات الجوانب في دراسات التفعيل العضلي. لا تدع وركك يهبط نحو الأرض.' }
+];
+var BONUS_XP = 50;
+
 function questTarget(q, week) {
     var w = week - q.unlock + 1;
     if (w < 1) w = 1;
@@ -153,11 +169,12 @@ function questTarget(q, week) {
 
 function initialState() {
     return { xp: 0, daysCompleted: 0, streak: 0, lastCompleted: null, penaltyCleared: null,
-        todayDate: null, todayDone: [], stats: { str: 5, end: 5, agi: 5, will: 5 },
+        todayDate: null, todayDone: [], bonusDate: null, bonusDone: [], bonusCompleted: null,
+        stats: { str: 5, end: 5, agi: 5, will: 5 },
         weights: [] };
 }
 function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.stats && s.weights) return s; } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.stats && s.weights) { if (!s.bonusDone) { s.bonusDate = null; s.bonusDone = []; s.bonusCompleted = null; } return s; } } catch (e) {}
     return initialState();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -191,7 +208,11 @@ var EX_ANIM = {
     walk: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="82"/><line class="fg" x1="100" y1="44" x2="86" y2="68"/><line class="fg" x1="100" y1="44" x2="114" y2="64"/><line class="fg" x1="100" y1="82" x2="82" y2="120"/><line class="fg" x1="100" y1="82" x2="114" y2="116"/></g><g class="an-b"><circle class="hd" cx="100" cy="24" r="9"/><line class="fg" x1="100" y1="36" x2="100" y2="80"/><line class="fg" x1="100" y1="42" x2="112" y2="70"/><line class="fg" x1="100" y1="42" x2="86" y2="62"/><line class="fg" x1="100" y1="80" x2="86" y2="116"/><line class="fg" x1="100" y1="80" x2="118" y2="120"/></g>',
     lunge: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="46" x2="90" y2="76"/><line class="fg" x1="100" y1="46" x2="110" y2="76"/><line class="fg" x1="100" y1="84" x2="96" y2="120"/><line class="fg" x1="100" y1="84" x2="104" y2="120"/></g><g class="an-b"><circle class="hd" cx="100" cy="40" r="9"/><line class="fg" x1="100" y1="52" x2="100" y2="98"/><line class="fg" x1="100" y1="58" x2="92" y2="88"/><line class="fg" x1="100" y1="58" x2="108" y2="88"/><path class="fg" d="M100 98 L126 100 L130 120"/><path class="fg" d="M100 98 L76 110 L66 120"/></g>',
     jacks: '<g class="pa"><circle class="hd" cx="100" cy="28" r="9"/><line class="fg" x1="100" y1="40" x2="100" y2="86"/><line class="fg" x1="100" y1="48" x2="94" y2="80"/><line class="fg" x1="100" y1="48" x2="106" y2="80"/><line class="fg" x1="100" y1="86" x2="97" y2="120"/><line class="fg" x1="100" y1="86" x2="103" y2="120"/></g><g class="an-b"><circle class="hd" cx="100" cy="22" r="9"/><line class="fg" x1="100" y1="34" x2="100" y2="80"/><line class="fg" x1="100" y1="42" x2="76" y2="16"/><line class="fg" x1="100" y1="42" x2="124" y2="16"/><line class="fg" x1="100" y1="80" x2="78" y2="120"/><line class="fg" x1="100" y1="80" x2="122" y2="120"/></g>',
-    climber: '<g class="pa"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><line class="fg" x1="118" y1="96" x2="166" y2="118"/><path class="fg" d="M118 96 L94 106 L88 120"/></g><g class="an-b"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><path class="fg" d="M118 96 L98 112 L94 120"/><line class="fg" x1="118" y1="96" x2="162" y2="116"/></g>'
+    climber: '<g class="pa"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><line class="fg" x1="118" y1="96" x2="166" y2="118"/><path class="fg" d="M118 96 L94 106 L88 120"/></g><g class="an-b"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><path class="fg" d="M118 96 L98 112 L94 120"/><line class="fg" x1="118" y1="96" x2="162" y2="116"/></g>',
+    burpee: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="46" x2="92" y2="76"/><line class="fg" x1="100" y1="46" x2="108" y2="76"/><line class="fg" x1="100" y1="84" x2="96" y2="120"/><line class="fg" x1="100" y1="84" x2="104" y2="120"/></g><g class="an-b"><circle class="hd" cx="56" cy="78" r="9"/><line class="fg" x1="70" y1="86" x2="118" y2="96"/><line class="fg" x1="70" y1="86" x2="58" y2="120"/><line class="fg" x1="118" y1="96" x2="166" y2="118"/></g>',
+    bicycle: '<g class="pa"><circle class="hd" cx="66" cy="88" r="9"/><line class="fg" x1="76" y1="96" x2="112" y2="104"/><path class="fg" d="M112 104 L134 80 L152 116"/><line class="fg" x1="112" y1="104" x2="162" y2="110"/><line class="fg" x1="82" y1="98" x2="112" y2="88"/></g><g class="an-b"><circle class="hd" cx="66" cy="88" r="9"/><line class="fg" x1="76" y1="96" x2="112" y2="104"/><line class="fg" x1="112" y1="104" x2="160" y2="108"/><path class="fg" d="M112 104 L130 84 L148 118"/><line class="fg" x1="82" y1="98" x2="106" y2="84"/></g>',
+    highknees: '<g class="pa"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="84" x2="98" y2="120"/><path class="fg" d="M100 84 L128 86 L132 116"/><line class="fg" x1="100" y1="46" x2="84" y2="62"/><line class="fg" x1="100" y1="46" x2="116" y2="60"/></g><g class="an-b"><circle class="hd" cx="100" cy="26" r="9"/><line class="fg" x1="100" y1="38" x2="100" y2="84"/><line class="fg" x1="100" y1="84" x2="102" y2="120"/><path class="fg" d="M100 84 L72 86 L68 116"/><line class="fg" x1="100" y1="46" x2="116" y2="62"/><line class="fg" x1="100" y1="46" x2="84" y2="60"/></g>',
+    sideplank: '<g class="pa"><circle class="hd" cx="70" cy="74" r="9"/><line class="fg" x1="76" y1="84" x2="124" y2="98"/><path class="fg" d="M76 84 L72 116 L94 118"/><line class="fg" x1="124" y1="98" x2="168" y2="114"/><line class="fg" x1="124" y1="98" x2="166" y2="120"/><line class="fg" x1="78" y1="82" x2="96" y2="48"/></g><g class="an-b"><circle class="hd" cx="70" cy="74" r="9"/><line class="fg" x1="76" y1="84" x2="124" y2="110"/><path class="fg" d="M76 84 L72 116 L94 118"/><line class="fg" x1="124" y1="110" x2="168" y2="118"/><line class="fg" x1="124" y1="110" x2="166" y2="121"/><line class="fg" x1="78" y1="82" x2="96" y2="48"/></g>'
 };
 function animSvg(id) {
     var pa = EX_ANIM[id];
@@ -201,39 +222,30 @@ function animSvg(id) {
 }
 
 
-/* ---- Music: original workout loops, composed in code and bundled as OGG ---- */
-var TRACKS = [
-    { src: 'track1.ogg', name: 'دافع' },
-    { src: 'track2.ogg', name: 'ملحم' },
-    { src: 'track3.ogg', name: 'طاقة' }
-];
-var trackIdx = 0, musicAudio = null, musicOn = false, musicFailed = false, musicGen = 0;
-function stopMusic() {
-    musicGen++;
-    if (musicAudio) { try { musicAudio.pause(); musicAudio.currentTime = 0; } catch (e) {} }
-    musicAudio = null;
+/* ---- Motivator voice: harsh coach lines in Arabic, bundled OGG clips ---- */
+var VOICES = ['voice1.ogg', 'voice2.ogg', 'voice3.ogg', 'voice4.ogg', 'voice5.ogg', 'voice6.ogg'];
+var voiceIdx = 0, voiceAudio = null, voicePlaying = false, voiceGen = 0;
+function stopVoice() {
+    voiceGen++;
+    if (voiceAudio) { try { voiceAudio.pause(); voiceAudio.currentTime = 0; } catch (e) {} }
+    voiceAudio = null;
+    voicePlaying = false;
 }
-function startMusic() {
-    var gen = ++musicGen;
+function playVoice() {
+    var gen = ++voiceGen;
     try {
-        musicAudio = new Audio(TRACKS[trackIdx].src);
-        musicAudio.loop = true;
-        musicAudio.volume = 0.9;
-        var p = musicAudio.play();
+        if (voiceAudio) { try { voiceAudio.pause(); } catch (e) {} }
+        var a = new Audio(VOICES[voiceIdx]);
+        voiceAudio = a;
+        voiceIdx = (voiceIdx + 1) % VOICES.length;
+        a.volume = 1.0;
+        var p = a.play();
         if (p && p.then) {
-            p.then(function () { if (gen !== musicGen) return; musicOn = true; musicFailed = false; render(); },
-                function () { if (gen !== musicGen) return; musicOn = false; musicFailed = true; musicAudio = null; render(); });
-        } else { musicOn = true; musicFailed = false; render(); }
-    } catch (e) { musicOn = false; musicFailed = true; render(); }
-}
-function toggleMusic() {
-    if (musicOn) { stopMusic(); musicOn = false; render(); return; }
-    startMusic();
-}
-function nextTrack() {
-    trackIdx = (trackIdx + 1) % TRACKS.length;
-    if (musicOn) { stopMusic(); startMusic(); }
-    else render();
+            p.then(function () { if (gen !== voiceGen) return; voicePlaying = true; render(); },
+                function () { if (gen !== voiceGen) return; voicePlaying = false; render(); });
+        } else { voicePlaying = true; render(); }
+        a.onended = function () { if (gen !== voiceGen) return; voicePlaying = false; render(); };
+    } catch (e) { voicePlaying = false; render(); }
 }
 
 /* ---- Reset: wipe saved state back to day one ---- */
@@ -248,7 +260,7 @@ function requestReset() {
     }
     clearTimeout(resetTimer);
     resetArmed = false;
-    stopMusic(); musicOn = false;
+    stopVoice();
     try { localStorage.removeItem(KEY); } catch (e) {}
     state = initialState();
     openDetails = {};
@@ -271,6 +283,21 @@ function toggleQuest(id, stat, totalToday) {
         state.daysCompleted += 1;
         state.streak = wasYesterday ? state.streak + 1 : 1;
         state.lastCompleted = today;
+    }
+    save(); render();
+}
+function toggleBonus(id, stat) {
+    var today = dateKey(new Date());
+    var base = state.bonusDate === today ? state.bonusDone.slice() : [];
+    var i = base.indexOf(id);
+    var has = i >= 0;
+    if (has) base.splice(i, 1); else base.push(id);
+    state.stats[stat] = Math.max(0, state.stats[stat] + (has ? -1 : 1));
+    state.bonusDate = today;
+    state.bonusDone = base;
+    if (!has && base.length === BONUS_DEFS.length && state.bonusCompleted !== today) {
+        state.xp += BONUS_XP;
+        state.bonusCompleted = today;
     }
     save(); render();
 }
@@ -347,8 +374,7 @@ function render() {
         '<div class="sl-stats">' + STAT_ROWS.map(function (s) {
             return '<div class="sl-stat"><span class="sl-stat-name">' + s[1] + '</span><span class="sl-stat-value">' + state.stats[s[0]] + '</span></div>';
         }).join('') + '</div>' +
-        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ ' + TRACKS[trackIdx].name + ' تعمل' : (musicFailed ? 'تعذر تشغيل الموسيقى' : 'الموسيقى: إيقاف — ' + TRACKS[trackIdx].name)) + '</button>' +
-        '<button type="button" class="sl-btn sl-btn-ghost" data-nexttrack="1" title="المقطوعة التالية">⏭</button></div>';
+        '<div class="sl-music-row"><button type="button" class="sl-btn' + (voicePlaying ? ' sl-btn-on' : '') + '" data-voice="1">' + (voicePlaying ? '🔊 المحفز يتكلم...' : '🔊 كلام المحفز') + '</button></div>';
     h += win('نافذة الحالة', status);
 
     var goal = '<div class="sl-goal-head">جسم رائع خلال 3 أشهر</div>' +
@@ -386,6 +412,27 @@ function render() {
         }).join('') +
         '<div class="sl-bar-row"><span>تقدم اليوم</span><span>أنجزت ' + doneToday.length + ' من ' + QUESTS.length + '</span></div>' + bar(Math.round(doneToday.length / QUESTS.length * 100));
     h += win('مهمة اليوم ، الأسبوع ' + week, quests);
+
+    var bonusDoneToday = state.bonusDate === today ? state.bonusDone : [];
+    var bonusComplete = state.bonusCompleted === today;
+    var bonus = (bonusComplete ? '<div class="sl-alert">[ النظام ] اكتمل تحدي النخبة. +' + BONUS_XP + ' نقطة خبرة. جسم الغد يصنع اليوم.</div>' : '') +
+        '<p class="sl-note">اختياري: أسرع تمارين مثبتة علميا لتغيير شكل الجسم. الدراجة والبلانك الجانبي الأعلى تفعيلا لعضلات البطن والجوانب في دراسات قياس النشاط العضلي، والبيربي ورفع الركب الأعلى حرقا للسعرات. أكملها كلها في يوم واحد: +' + BONUS_XP + ' نقطة خبرة.</p>' +
+        BONUS_DEFS.map(function (q) {
+            var done = bonusDoneToday.indexOf(q.id) >= 0;
+            var target = questTarget(q, week) + ' ' + q.unit;
+            var row = '<div class="sl-quest-block"><div class="sl-quest">' +
+                '<button type="button" class="sl-quest-info" data-info="' + q.id + '">' +
+                '<span class="sl-quest-name">' + q.name + ' <span class="sl-caret">' + (openDetails[q.id] ? '▴' : '▾') + '</span></span>' +
+                '<span class="sl-quest-target">' + target + '</span></button>' +
+                '<button type="button" class="sl-btn' + (done ? ' sl-btn-on' : '') + '" data-bquest="' + q.id + '" data-stat="' + q.stat + '">' + (done ? '✓ تم' : 'تم') + '</button></div>';
+            if (openDetails[q.id]) {
+                row += '<div class="sl-detail">' + animSvg(q.id) +
+                    '<p class="sl-detail-tip">' + q.tip + '</p><ol>' + q.steps.map(function (st) { return '<li>' + st + '</li>'; }).join('') + '</ol></div>';
+            }
+            return row + '</div>';
+        }).join('') +
+        '<div class="sl-bar-row"><span>تقدم التحدي</span><span>أنجزت ' + bonusDoneToday.length + ' من ' + BONUS_DEFS.length + '</span></div>' + bar(Math.round(bonusDoneToday.length / BONUS_DEFS.length * 100));
+    h += win('تحدي النخبة ◆ حرق وتشكيل', bonus);
 
     var weight = '<div class="sl-bar-row"><span>الوزن الحالي</span><span>' + currentKg + ' كغ</span></div>' + bar(lostPct, true) +
         '<div class="sl-bar-row sl-bar-ends"><span>80 كغ</span><span>' + lostPct + '% من الطريق</span><span>65 كغ</span></div>' +
@@ -426,8 +473,9 @@ document.addEventListener('click', function (e) {
     if (q) { toggleQuest(q.getAttribute('data-quest'), q.getAttribute('data-stat'), +q.getAttribute('data-total')); return; }
     if (e.target.closest('[data-penalty]')) { completePenalty(); return; }
     if (e.target.closest('[data-logweight]')) { logWeight(); return; }
-    if (e.target.closest('[data-music]')) { toggleMusic(); return; }
-    if (e.target.closest('[data-nexttrack]')) { nextTrack(); return; }
+    if (e.target.closest('[data-voice]')) { playVoice(); return; }
+    var bq = e.target.closest('[data-bquest]');
+    if (bq) { toggleBonus(bq.getAttribute('data-bquest'), bq.getAttribute('data-stat')); return; }
     if (e.target.closest('[data-reset]')) { requestReset(); return; }
 });
 document.addEventListener('keydown', function (e) {
