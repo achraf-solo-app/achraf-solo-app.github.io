@@ -58,11 +58,19 @@ body {
 .sl-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 8px; border: 1px solid rgba(53,200,255,.22); background: rgba(9,18,40,.55); }
 .sl-stat-name { font-size: 11.5px; color: #8fb4d9; }
 .sl-stat-value { font-size: 18px; font-weight: 700; color: #bfeaff; }
-.sl-quest { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(53,200,255,.14); }
-.sl-quest:last-of-type { border-bottom: 0; }
-.sl-quest-info { display: flex; flex-direction: column; gap: 2px; }
+.sl-music-row { margin-top: 14px; display: flex; justify-content: center; }
+.sl-quest { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 6px; }
+.sl-quest-info { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: start; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
 .sl-quest-name { font-size: 14.5px; font-weight: 600; color: #d6e9ff; }
+.sl-quest-name:hover { text-decoration: underline; }
+.sl-caret { color: #6fdcff; font-size: 11px; }
 .sl-quest-target { font-size: 12.5px; color: #6fdcff; }
+.sl-quest-block { border-bottom: 1px solid rgba(53,200,255,.14); }
+.sl-quest-block:last-of-type { border-bottom: 0; }
+.sl-detail { padding: 4px 4px 12px; font-size: 12.5px; line-height: 1.8; color: #9cc0e2; }
+.sl-detail ol { margin: 0 0 8px; padding: 0 18px 0 0; }
+.sl-detail-tip { margin: 0; padding: 8px 10px; border: 1px solid rgba(168,120,255,.35); border-radius: 8px; background: rgba(30,20,70,.35); color: #cbb7f5; }
+.sl-new { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; color: #071022; background: linear-gradient(180deg, #b89aff, #8a5cf0); border-radius: 999px; vertical-align: 2px; }
 .sl-btn { min-height: 44px; min-width: 74px; padding: 8px 18px; font: inherit; font-size: 13.5px; font-weight: 700; color: #071022; background: linear-gradient(180deg, #6fdcff, #2aa9e8); border: 1px solid rgba(111,220,255,.9); border-radius: 8px; cursor: pointer; box-shadow: 0 0 14px rgba(53,200,255,.45); }
 .sl-btn-on { background: rgba(9,18,40,.8); color: #6ff2c8; border-color: rgba(111,242,200,.7); box-shadow: 0 0 12px rgba(111,242,200,.35); }
 .sl-btn-danger { background: linear-gradient(180deg, #ff8fa3, #e04b63); border-color: rgba(255,143,163,.9); color: #2a0209; box-shadow: 0 0 14px rgba(255,84,112,.45); }
@@ -72,6 +80,9 @@ body {
 .sl-weight-log { list-style: none; margin: 12px 0 0; padding: 0; }
 .sl-weight-log li { display: flex; justify-content: space-between; padding: 6px 2px; font-size: 13px; color: #9cc0e2; border-bottom: 1px solid rgba(53,200,255,.12); }
 .sl-weight-log li:last-child { border-bottom: 0; }
+.sl-chart { display: block; width: 100%; height: 70px; margin-top: 12px; }
+.sl-chart-line { fill: none; stroke: #6ff2c8; stroke-width: 2; filter: drop-shadow(0 0 4px rgba(111,242,200,.7)); }
+.sl-chart-goal { stroke: rgba(168,120,255,.6); stroke-width: 1; stroke-dasharray: 4 4; }
 .sl-list { margin: 0; padding: 0 18px 0 0; font-size: 13.5px; line-height: 1.9; color: #b9d6f2; }
 .sl-ranks { display: flex; flex-direction: column; gap: 6px; }
 .sl-rank-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(53,200,255,.18); background: rgba(9,18,40,.45); }
@@ -94,6 +105,42 @@ var DAY_XP = 100, PENALTY_XP = 20;
 var KEY = 'sl-system.v1';
 var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','ديسمبر'];
 
+var QUEST_DEFS = [
+    { id: 'push', name: 'تمرين الضغط', stat: 'str', unlock: 1, base: 20, step: 10, cap: 100, unit: 'تكرار',
+      steps: ['ابدأ بوضعية البلانك، يداك بعرض الكتفين تحت صدرك.', 'انزل ببطء حتى يقترب صدرك من الأرض.', 'ادفع بقوة حتى تمد ذراعيك تماما.'],
+      tip: 'جسمك خط مستقيم من رأسك لكعبيك. إن صعُب، ابدأ على ركبتيك.' },
+    { id: 'situp', name: 'الجلوس من الاستلقاء', stat: 'end', unlock: 1, base: 20, step: 10, cap: 100, unit: 'تكرار',
+      steps: ['استلق على ظهرك واثن ركبتيك وثبت قدميك على الأرض.', 'اشدد بطنك وارفع جذعك نحو ركبتيك.', 'انزل ببطء وتحكم حتى تلمس الأرض.'],
+      tip: 'لا تسحب رقبتك بيديك. ازفر عند الصعود واشهق عند النزول.' },
+    { id: 'squat', name: 'القرفصاء', stat: 'agi', unlock: 1, base: 20, step: 10, cap: 100, unit: 'تكرار',
+      steps: ['قف وقدماك بعرض كتفيك وأصابعهما للأمام قليلا.', 'انزل كأنك تجلس على كرسي حتى يوازي فخذاك الأرض.', 'ادفع بكعبيك وقف منتصبا.'],
+      tip: 'ركبتاك باتجاه أصابع قدميك وصدرك مرفوع طوال الحركة.' },
+    { id: 'plank', name: 'بلانك', stat: 'end', unlock: 1, base: 30, step: 15, cap: 120, unit: 'ثانية',
+      steps: ['استند على ساعديك وأطراف أصابع قدميك.', 'اجعل جسمك خطا مستقيما من رأسك لكعبيك.', 'شد بطنك وثبت حتى نهاية الوقت.'],
+      tip: 'لا تدع وركك يهبط أو يرتفع. تنفس ببطء وعمق.' },
+    { id: 'walk', name: 'المشي', stat: 'will', unlock: 1, base: 2, step: 0.25, cap: 5, unit: 'كم', dec: true,
+      steps: ['امش بخطوة سريعة ثابتة ترفع أنفاسك قليلا.', 'يمكنك تقسيم المسافة على مرتين في اليوم.'],
+      tip: 'عداد خطوات الهاتف يكفي. اجعل آخر خمس دقائق هي الأسرع.' },
+    { id: 'lunge', name: 'الاندفاع', stat: 'agi', unlock: 2, base: 8, step: 2, cap: 20, unit: 'لكل رجل',
+      steps: ['قف منتصبا ثم تقدم خطوة كبيرة برجل واحدة.', 'انزل حتى تثني الركبتين نحو 90 درجة.', 'ادفع برجلك الأمامية وعد، ثم بدّل.'],
+      tip: 'ركبتك الأمامية تبقى فوق كاحلك ولا تتجاوزه. جذعك منتصب.' },
+    { id: 'jacks', name: 'قفزة جاك', stat: 'will', unlock: 3, base: 20, step: 10, cap: 60, unit: 'تكرار',
+      steps: ['قف وقدماك متلاصقتان ويداك بجانبك.', 'اقفز فاتحا رجليك ورافعا يديك فوق رأسك.', 'اقفز راجعا للبداية وكرر بإيقاع ثابت.'],
+      tip: 'اهبط بلطف على أطراف أصابعك. إن صعُب القفز، اخطُ جانبا بالتناوب بدونه.' },
+    { id: 'climber', name: 'متسلق الجبل', stat: 'str', unlock: 4, base: 20, step: 10, cap: 60, unit: 'تكرار',
+      steps: ['ابدأ بوضعية البلانك ويداك تحت كتفيك.', 'اسحب ركبة نحو صدرك ثم أعدها.', 'بدّل بين الركبتين كأنك تركض في مكانك.'],
+      tip: 'وركك منخفض وثابت. ابدأ بطيئا ثم زد السرعة تدريجيا.' }
+];
+
+function questTarget(q, week) {
+    var w = week - q.unlock + 1;
+    if (w < 1) w = 1;
+    var v = q.base + q.step * (w - 1);
+    if (v > q.cap) v = q.cap;
+    if (q.dec) v = Math.round(v * 100) / 100;
+    return v;
+}
+
 function initialState() {
     return { xp: 0, daysCompleted: 0, streak: 0, lastCompleted: null, penaltyCleared: null,
         todayDate: null, todayDone: [], stats: { str: 5, end: 5, agi: 5, will: 5 },
@@ -105,14 +152,12 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 var state = load();
+var openDetails = {};
 
 function dateKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function keyToDate(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function dayDiff(a, b) { return Math.round((keyToDate(a) - keyToDate(b)) / 86400000); }
 function todayLabel() { var d = new Date(); return d.getDate() + ' ' + AR_MONTHS[d.getMonth()]; }
-function targets(week) {
-    return { reps: Math.min(20 + 10 * (week - 1), 100), plank: Math.min(30 + 15 * (week - 1), 120), walk: Math.min(2 + 0.25 * (week - 1), 5) };
-}
 function levelFromXp(xp) {
     var level = 1, need = 100, rest = xp;
     while (rest >= need) { rest -= need; level++; need = 100 * level; }
@@ -122,21 +167,59 @@ function rankOf(l) { return l >= 60 ? 'SS' : l >= 50 ? 'S' : l >= 40 ? 'A' : l >
 var RANKS = [
     { r: 'E', range: 'المستويات 1 إلى 9' }, { r: 'D', range: 'المستويات 10 إلى 19' },
     { r: 'C', range: 'المستويات 20 إلى 29' }, { r: 'B', range: 'المستويات 30 إلى 39' },
-    { r: 'A', range: 'المستويات 40 إلى 49' }, { r: 'S', range: 'المستويات 50 إلى 59' }, { r: 'SS', range: 'المستوى 60 وما فوق' }
+    { r: 'A', range: 'المستويات 40 إلى 49' }, { r: 'S', range: 'المستويات 50 إلى 59' },
+    { r: 'SS', range: 'المستوى 60 وما فوق' }
 ];
 var STAT_ROWS = [['str','القوة'],['end','التحمل'],['agi','الرشاقة'],['will','الإرادة']];
 
-function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function win(title, body, red) {
-    return '<section class="sl-window' + (red ? ' sl-window-red' : '') + '">' +
-        '<div class="sl-window-bar"><span class="sl-window-diamond">◆</span><span class="sl-window-title">' + esc(title) + '</span><span class="sl-window-diamond">◆</span></div>' +
-        '<div class="sl-window-body">' + body + '</div></section>';
+/* ---- Music: original ambient loop, generated in-app with Web Audio ---- */
+var audioCtx = null, musicOn = false, musicNodes = null;
+function startMusic() {
+    try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var master = audioCtx.createGain();
+        master.gain.value = 0.16;
+        master.connect(audioCtx.destination);
+        var o1 = audioCtx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 55;
+        var o2 = audioCtx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 55.4;
+        var f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+        var dg = audioCtx.createGain(); dg.gain.value = 0.5;
+        o1.connect(f); o2.connect(f); f.connect(dg); dg.connect(master);
+        o1.start(); o2.start();
+        var notes = [220, 261.63, 329.63, 392, 293.66, 246.94];
+        var idx = 0;
+        var timer = setInterval(function () {
+            var t = audioCtx.currentTime;
+            var o = audioCtx.createOscillator(); o.type = 'sine';
+            o.frequency.value = notes[idx % notes.length]; idx++;
+            var g = audioCtx.createGain();
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(0.32, t + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+            o.connect(g); g.connect(master);
+            o.start(t); o.stop(t + 1.7);
+        }, 560);
+        musicNodes = { master: master, oscs: [o1, o2], timer: timer };
+        return true;
+    } catch (e) { return false; }
 }
-function bar(pct, weight) {
-    return '<div class="sl-bar' + (weight ? ' sl-bar-weight' : '') + '"><div class="sl-bar-fill" style="width:' + pct + '%"></div></div>';
+function stopMusic() {
+    if (!musicNodes) return;
+    clearInterval(musicNodes.timer);
+    musicNodes.oscs.forEach(function (o) { try { o.stop(); } catch (e) {} });
+    try { musicNodes.master.disconnect(); } catch (e) {}
+    musicNodes = null;
+}
+function toggleMusic() {
+    if (musicOn) { stopMusic(); musicOn = false; }
+    else { musicOn = startMusic(); }
+    render();
 }
 
-function toggleQuest(id, stat) {
+function toggleQuest(id, stat, totalToday) {
     var today = dateKey(new Date());
     var base = state.todayDate === today ? state.todayDone.slice() : [];
     var i = base.indexOf(id);
@@ -145,7 +228,7 @@ function toggleQuest(id, stat) {
     state.stats[stat] = Math.max(0, state.stats[stat] + (has ? -1 : 1));
     state.todayDate = today;
     state.todayDone = base;
-    if (!has && base.length === 5 && state.lastCompleted !== today) {
+    if (!has && base.length === totalToday && state.lastCompleted !== today) {
         var wasYesterday = state.lastCompleted !== null && dayDiff(today, state.lastCompleted) === 1;
         state.xp += DAY_XP;
         state.daysCompleted += 1;
@@ -169,17 +252,36 @@ function logWeight() {
     save(); render();
 }
 
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function win(title, body, red) {
+    return '<section class="sl-window' + (red ? ' sl-window-red' : '') + '">' +
+        '<div class="sl-window-bar"><span class="sl-window-diamond">◆</span><span class="sl-window-title">' + esc(title) + '</span><span class="sl-window-diamond">◆</span></div>' +
+        '<div class="sl-window-body">' + body + '</div></section>';
+}
+function bar(pct, weight) {
+    return '<div class="sl-bar' + (weight ? ' sl-bar-weight' : '') + '"><div class="sl-bar-fill" style="width:' + pct + '%"></div></div>';
+}
+function chartSvg() {
+    var pts = state.weights.slice(0, 14).slice().reverse();
+    if (pts.length < 2) return '';
+    var w = 300, h = 60, pad = 8;
+    var kgs = pts.map(function (p) { return p.kg; }).concat([GOAL_KG, START_KG]);
+    var min = Math.min.apply(null, kgs) - 1;
+    var max = Math.max.apply(null, kgs) + 1;
+    var stepX = (w - 2 * pad) / (pts.length - 1 || 1);
+    var X = function (i) { return pad + i * stepX; };
+    var Y = function (kg) { return pad + (max - kg) * (h - 2 * pad) / (max - min); };
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.kg).toFixed(1); }).join(' ');
+    var gy = Y(GOAL_KG).toFixed(1);
+    return '<svg class="sl-chart" dir="ltr" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="منحنى الوزن">' +
+        '<line x1="' + pad + '" y1="' + gy + '" x2="' + (w - pad) + '" y2="' + gy + '" class="sl-chart-goal"/>' +
+        '<path d="' + line + '" class="sl-chart-line"/></svg>';
+}
+
 function render() {
     var today = dateKey(new Date());
     var week = Math.floor(state.daysCompleted / 7) + 1;
-    var t = targets(week);
-    var QUESTS = [
-        { id: 'push', name: 'تمرين الضغط', target: t.reps + ' تكرار', stat: 'str' },
-        { id: 'situp', name: 'الجلوس من الاستلقاء', target: t.reps + ' تكرار', stat: 'end' },
-        { id: 'squat', name: 'القرفصاء', target: t.reps + ' تكرار', stat: 'agi' },
-        { id: 'plank', name: 'بلانك', target: t.plank + ' ثانية', stat: 'end' },
-        { id: 'walk', name: 'المشي', target: t.walk + ' كم', stat: 'will' }
-    ];
+    var QUESTS = QUEST_DEFS.filter(function (q) { return week >= q.unlock; });
     var doneToday = state.todayDate === today ? state.todayDone : [];
     var missed = state.lastCompleted !== null && dayDiff(today, state.lastCompleted) >= 2;
     var streak = missed ? 0 : state.streak;
@@ -207,7 +309,8 @@ function render() {
         '<div class="sl-bar-row"><span>نقاط الخبرة</span><span dir="ltr">' + lv.into + ' / ' + lv.need + '</span></div>' + bar(Math.round(lv.into / lv.need * 100)) +
         '<div class="sl-stats">' + STAT_ROWS.map(function (s) {
             return '<div class="sl-stat"><span class="sl-stat-name">' + s[1] + '</span><span class="sl-stat-value">' + state.stats[s[0]] + '</span></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<div class="sl-music-row"><button type="button" class="sl-btn' + (musicOn ? ' sl-btn-on' : '') + '" data-music="1">' + (musicOn ? '♪ الموسيقى تعمل' : 'الموسيقى: إيقاف') + '</button></div>';
     h += win('نافذة الحالة', status);
 
     var goal = '<div class="sl-goal-head">جسم رائع خلال 3 أشهر</div>' +
@@ -227,11 +330,21 @@ function render() {
         ? '[ النظام ] اكتملت المهمة اليومية. أحسنت أيها اللاعب، عد غدا لمهمة جديدة.'
         : '[ النظام ] مهمة يومية جديدة بانتظار اللاعب. المكافأة: ' + DAY_XP + ' نقطة خبرة. أكملها قبل نهاية اليوم وإلا فالعقوبة. تبقى ' + daysLeft3m + ' يوما على هدف جسم رائع خلال 3 أشهر.';
     var quests = '<div class="sl-alert">' + esc(alertText) + '</div>' +
-        '<p class="sl-note">أنجز المهمات الخمس وتحافظ على سلسلتك. ترتفع الأهداف قليلا كل أسبوع حتى تصل إلى 100 تكرار.</p>' +
+        '<p class="sl-note">أنجز كل المهمات وتحافظ على سلسلتك. ترتفع الأهداف قليلا كل أسبوع، وتنفتح تمارين جديدة كلما تقدمت. المس اسم التمرين لترى طريقته.</p>' +
         QUESTS.map(function (q) {
             var done = doneToday.indexOf(q.id) >= 0;
-            return '<div class="sl-quest"><div class="sl-quest-info"><span class="sl-quest-name">' + q.name + '</span><span class="sl-quest-target">' + q.target + '</span></div>' +
-                '<button type="button" class="sl-btn' + (done ? ' sl-btn-on' : '') + '" data-quest="' + q.id + '" data-stat="' + q.stat + '">' + (done ? '✓ تم' : 'تم') + '</button></div>';
+            var target = questTarget(q, week) + ' ' + q.unit;
+            var isNew = q.unlock === week && q.unlock > 1;
+            var row = '<div class="sl-quest-block"><div class="sl-quest">' +
+                '<button type="button" class="sl-quest-info" data-info="' + q.id + '">' +
+                '<span class="sl-quest-name">' + q.name + ' <span class="sl-caret">' + (openDetails[q.id] ? '▴' : '▾') + '</span>' + (isNew ? '<span class="sl-new">جديد</span>' : '') + '</span>' +
+                '<span class="sl-quest-target">' + target + '</span></button>' +
+                '<button type="button" class="sl-btn' + (done ? ' sl-btn-on' : '') + '" data-quest="' + q.id + '" data-stat="' + q.stat + '" data-total="' + QUESTS.length + '">' + (done ? '✓ تم' : 'تم') + '</button></div>';
+            if (openDetails[q.id]) {
+                row += '<div class="sl-detail"><ol>' + q.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+                    '<p class="sl-detail-tip">' + q.tip + '</p></div>';
+            }
+            return row + '</div>';
         }).join('') +
         '<div class="sl-bar-row"><span>تقدم اليوم</span><span>أنجزت ' + doneToday.length + ' من ' + QUESTS.length + '</span></div>' + bar(Math.round(doneToday.length / QUESTS.length * 100));
     h += win('مهمة اليوم ، الأسبوع ' + week, quests);
@@ -240,6 +353,7 @@ function render() {
         '<div class="sl-bar-row sl-bar-ends"><span>80 كغ</span><span>' + lostPct + '% من الطريق</span><span>65 كغ</span></div>' +
         '<div class="sl-weight-form"><input class="sl-input" dir="ltr" inputmode="decimal" id="sl-weight-input" placeholder="وزنك اليوم بالكغ">' +
         '<button type="button" class="sl-btn" data-logweight="1">سجّل</button></div>' +
+        chartSvg() +
         (state.weights.length ? '<ul class="sl-weight-log">' + state.weights.slice(0, 5).map(function (w) {
             return '<li><span>' + esc(w.d) + '</span><span>' + w.kg + ' كغ</span></li>';
         }).join('') + '</ul>' : '');
@@ -256,16 +370,24 @@ function render() {
             (r.r === rank ? '<span class="sl-rank-you">أنت هنا</span>' : '') + '</div>';
     }).join('') + '</div>');
 
-    h += '<footer class="sl-closing">Achraf Solo — تُحفظ نقاطك ووزنك على هذا الجهاز فقط. هذا برنامج لياقة عام بأسلوب اللعبة، وليس نصيحة طبية.</footer>';
+    h += '<footer class="sl-closing">Achraf Solo — تُحفظ نقاطك ووزنك على هذا الجهاز فقط، ويعمل التطبيق كاملا بلا إنترنت بعد أول فتح. هذا برنامج لياقة عام بأسلوب اللعبة، وليس نصيحة طبية.</footer>';
 
     document.getElementById('app').innerHTML = h;
 }
 
 document.addEventListener('click', function (e) {
+    var info = e.target.closest('[data-info]');
+    if (info) {
+        var id = info.getAttribute('data-info');
+        openDetails[id] = !openDetails[id];
+        render();
+        return;
+    }
     var q = e.target.closest('[data-quest]');
-    if (q) { toggleQuest(q.getAttribute('data-quest'), q.getAttribute('data-stat')); return; }
+    if (q) { toggleQuest(q.getAttribute('data-quest'), q.getAttribute('data-stat'), +q.getAttribute('data-total')); return; }
     if (e.target.closest('[data-penalty]')) { completePenalty(); return; }
     if (e.target.closest('[data-logweight]')) { logWeight(); return; }
+    if (e.target.closest('[data-music]')) { toggleMusic(); return; }
 });
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'sl-weight-input') logWeight();
